@@ -30,11 +30,36 @@
   .welcome { grid-column:1/-1; grid-row:1/-1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; animation:in .8s both; }
   .welcome b { font-size:10vh; color:var(--gold); letter-spacing:.03em; }
   .welcome span { font-size:3.2vh; color:var(--dim); margin-top:2vh; }
+  #bg { position:fixed; inset:0; z-index:-1; background:url("background.jpg") center/cover no-repeat; }
+  #sky { position:fixed; inset:0; z-index:-2; }
+  #castle { position:fixed; left:0; right:0; bottom:0; width:100%; height:46vh; z-index:-1; opacity:.55; }
+  .card { background:rgba(8,16,40,.72) !important; backdrop-filter:blur(2px); }
+  @keyframes tw { 0%,100%{opacity:.2} 50%{opacity:1} }
+  .st { animation:tw 3s infinite; }
   .bar { position:absolute; left:0; bottom:0; height:.7vh; background:var(--gold); width:0; }
   #msg { color:var(--red); }
 </style>
 </head>
 <body>
+<svg id="sky" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <g fill="#fff">
+    <circle class="st" cx="120" cy="90" r="2"/><circle class="st" style="animation-delay:.7s" cx="420" cy="160" r="1.6"/>
+    <circle class="st" style="animation-delay:1.4s" cx="760" cy="70" r="2"/><circle class="st" style="animation-delay:2s" cx="1100" cy="140" r="1.8"/>
+    <circle class="st" style="animation-delay:.4s" cx="1450" cy="80" r="2.2"/><circle class="st" style="animation-delay:1.1s" cx="1300" cy="230" r="1.5"/>
+    <circle class="st" style="animation-delay:1.8s" cx="250" cy="260" r="1.5"/><circle class="st" style="animation-delay:2.4s" cx="950" cy="250" r="1.6"/>
+  </g>
+  <g stroke-width="3" stroke-linecap="round" opacity=".7">
+    <g stroke="#f2c14e"><path d="M300 200l0-30M300 200l22-22M300 200l30 0M300 200l22 22M300 200l0 30M300 200l-22 22M300 200l-30 0M300 200l-22-22"/></g>
+    <g stroke="#ff8fb1"><path d="M1250 170l0-26M1250 170l19-19M1250 170l26 0M1250 170l19 19M1250 170l0 26M1250 170l-19 19M1250 170l-26 0M1250 170l-19-19"/></g>
+  </g>
+</svg>
+<svg id="castle" viewBox="0 0 1600 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <g fill="#050b1f">
+    <path d="M0 400V330h140v-40h30v-40l15-30 15 30v40h30v40h120v-60h20v-80l25-45 25 45v80h20v60h160v-50h25v-110l30-60 30 60v110h25v50h200v-90h30v-120l35-70 35 70v120h30v90h160v-60h20v-90l25-50 25 50v90h20v60h120v-40h30v-30l15-30 15 30v30h30v40h220v70z"/>
+    <path d="M700 400v-120h40v-120l30-70 30 70v120h40v-60h30v-190l45-90 45 90v190h30v60h40v-120h40v-120l30-70 30 70v120h40v120z"/>
+  </g>
+</svg>
+<div id="bg"></div>
 <header>
   <div><h1 id="park">Loading…</h1><div class="sub">Welcome, Castafero Family · standby wait times in minutes</div></div>
   <div class="clock"><span id="time"></span><small id="date"></small></div>
