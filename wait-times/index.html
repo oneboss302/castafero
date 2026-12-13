@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Park Wait Times</title>
+<style>
+  :root { --bg:#0b1530; --bg2:#142453; --gold:#f2c14e; --text:#f4f6fb; --dim:#9fb0d6; --green:#4cd08a; --amber:#f2b84e; --red:#ff6b6b; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; overflow:hidden; cursor:none; }
+  body { background:radial-gradient(ellipse at top, var(--bg2), var(--bg) 70%); color:var(--text);
+         font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; display:flex; flex-direction:column; padding:3vh 3.5vw; }
+  header { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2vh; }
+  h1 { font-size:5.4vh; letter-spacing:.04em; color:var(--gold); font-weight:700; }
+  .sub { font-size:2.4vh; color:var(--dim); margin-top:.5vh; }
+  .clock { font-size:5vh; font-variant-numeric:tabular-nums; text-align:right; }
+  .clock small { display:block; font-size:2.2vh; color:var(--dim); }
+  .tabs { display:flex; gap:1.2vw; margin-bottom:2vh; }
+  .tab { padding:1vh 1.6vw; border-radius:5vh; font-size:2.4vh; background:rgba(255,255,255,.07); color:var(--dim); transition:.4s; }
+  .tab.on { background:var(--gold); color:#1a1a1a; font-weight:700; }
+  main { flex:1; display:grid; grid-template-columns:repeat(3,1fr); grid-auto-rows:1fr; gap:1.6vh 1.4vw; min-height:0; }
+  .card { background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); border-radius:1.6vh;
+          display:flex; align-items:center; gap:1.2vw; padding:0 1.2vw; min-height:0; animation:in .6s both; }
+  @keyframes in { from{opacity:0; transform:translateY(1.5vh)} to{opacity:1; transform:none} }
+  .wait { flex:none; width:7.5vw; text-align:center; font-weight:700; font-size:5.2vh; line-height:1; }
+  .wait small { display:block; font-size:1.7vh; font-weight:400; color:var(--dim); margin-top:.4vh; letter-spacing:.1em; }
+  .name { font-size:2.6vh; line-height:1.15; }
+  .g { color:var(--green) } .a { color:var(--amber) } .r { color:var(--red) } .x { color:var(--dim); font-size:3vh }
+  footer { margin-top:2vh; display:flex; justify-content:space-between; font-size:1.9vh; color:var(--dim); }
+  .welcome { grid-column:1/-1; grid-row:1/-1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; animation:in .8s both; }
+  .welcome b { font-size:10vh; color:var(--gold); letter-spacing:.03em; }
+  .welcome span { font-size:3.2vh; color:var(--dim); margin-top:2vh; }
+  .bar { position:absolute; left:0; bottom:0; height:.7vh; background:var(--gold); width:0; }
+  #msg { color:var(--red); }
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="park">Loading…</h1><div class="sub">Welcome, Castafero Family · standby wait times in minutes</div></div>
+  <div class="clock"><span id="time"></span><small id="date"></small></div>
+</header>
+<div class="tabs" id="tabs"></div>
+<main id="grid"></main>
+<footer><span id="upd">Updating…</span><span id="msg"></span><span>Data: ThemeParks.wiki</span></footer>
+<div class="bar" id="bar"></div>
+
+<script>
+// ---- Settings (edit these) ----
+const PAGE_SECONDS = 15;        // time on each screen
+const REFRESH_MINUTES = 5;      // how often to fetch new data
+const WELCOME = "Welcome, Castafero Family!";
+const PER_PAGE = 12;            // attractions per screen (3 columns x 4 rows)
+const TIMEZONE = "America/New_York";
+const PARKS = [
+  { name:"Magic Kingdom",           id:"75ea578a-adc8-4116-a54d-dccb60765ef9" },
+  { name:"EPCOT",                   id:"47f90d2c-e191-4239-a466-5892ef59a88b" },
+  { name:"Hollywood Studios",       id:"288747d1-8b4f-4a64-867e-ea7c9b27bad8" },
+  { name:"Animal Kingdom",          id:"1c84a229-8862-4648-9c71-378ddd2c7693" },
+];
+// -------------------------------
+
+const $ = id => document.getElementById(id);
+let data = {};      // parkId -> [{name, wait, status}]
+let pages = [];     // [{park, items}]
+let idx = 0, timer;
+
+function cls(m){ return m<=30?"g":m<=60?"a":"r"; }
+
+async function load(){
+  let ok = 0, err = '';
+  await Promise.all(PARKS.map(async p=>{
+    try{
+      const r = await fetch(`https://api.themeparks.wiki/v1/entity/${p.id}/live`, {cache:"no-store"});
+      if(!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      data[p.id] = (j.liveData||[]).filter(e=>e.entityType==="ATTRACTION").map(e=>({
+        name:e.name, status:e.status,
+        wait:e.queue && e.queue.STANDBY ? e.queue.STANDBY.waitTime : null
+      }));
+      ok++;
+    }catch(e){ err = String(e && e.message || e); }
+  }));
+  if(ok){ try{localStorage.setItem("wdw",JSON.stringify(data));}catch(e){}
+          $("upd").textContent = "Updated " + new Date().toLocaleTimeString("en-US",{timeZone:TIMEZONE,hour:"numeric",minute:"2-digit"});
+          $("msg").textContent = ""; }
+  else { $("msg").textContent = "Can't reach data service ("+err+")"; }
+  build();
+}
+
+function build(){
+  pages = [{welcome:true}];
+  PARKS.forEach(p=>{
+    const list = (data[p.id]||[]).slice().sort((a,b)=>{
+      const av = a.wait!=null, bv = b.wait!=null;
+      if(av!==bv) return av?-1:1;
+      return (b.wait||0)-(a.wait||0) || a.name.localeCompare(b.name);
+    });
+    for(let i=0;i<list.length;i+=PER_PAGE) pages.push({park:p, items:list.slice(i,i+PER_PAGE)});
+  });
+  if(idx>=pages.length) idx=0;
+  show();
+}
+
+function show(){
+  clearTimeout(timer);
+  if(!pages.length){ $("park").textContent="Waiting for data…"; timer=setTimeout(show,3000); return; }
+  const pg = pages[idx];
+  if(pg.welcome){
+    $("park").textContent = WELCOME;
+    $("tabs").innerHTML = PARKS.map(p=>`<div class="tab">${p.name}</div>`).join("");
+    $("grid").innerHTML = `<div class="welcome"><b>${WELCOME}</b><span>Have a magical day! Wait times coming up next…</span></div>`;
+    const bar=$("bar"); bar.style.transition="none"; bar.style.width="0";
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ bar.style.transition=`width ${PAGE_SECONDS}s linear`; bar.style.width="100%"; }));
+    idx=(idx+1)%pages.length; timer=setTimeout(show,PAGE_SECONDS*1000); return;
+  }
+  $("park").textContent = pg.park.name;
+  $("tabs").innerHTML = PARKS.map(p=>`<div class="tab ${p.id===pg.park.id?"on":""}">${p.name}</div>`).join("");
+  $("grid").innerHTML = pg.items.map((a,i)=>{
+    const open = a.wait!=null && a.status==="OPERATING";
+    const w = open ? `<div class="wait ${cls(a.wait)}">${a.wait}<small>MIN</small></div>`
+                   : `<div class="wait x">${a.status==="REFURBISHMENT"?"Refurb":a.status==="DOWN"?"Down":"Closed"}</div>`;
+    return `<div class="card" style="animation-delay:${i*40}ms">${w}<div class="name">${a.name.replace(/</g,"&lt;")}</div></div>`;
+  }).join("");
+  const bar=$("bar"); bar.style.transition="none"; bar.style.width="0";
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ bar.style.transition=`width ${PAGE_SECONDS}s linear`; bar.style.width="100%"; }));
+  idx=(idx+1)%pages.length;
+  timer=setTimeout(show,PAGE_SECONDS*1000);
+}
+
+function tick(){
+  const d=new Date();
+  $("time").textContent=d.toLocaleTimeString("en-US",{timeZone:TIMEZONE,hour:"numeric",minute:"2-digit"});
+  $("date").textContent=d.toLocaleDateString("en-US",{timeZone:TIMEZONE,weekday:"long",month:"long",day:"numeric"});
+}
+
+try{ data=JSON.parse(localStorage.getItem("wdw")||"{}"); }catch(e){}
+tick(); setInterval(tick,10000);
+build(); load(); setInterval(load,REFRESH_MINUTES*60000);
+</script>
+</body>
+</html>
