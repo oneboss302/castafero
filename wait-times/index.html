@@ -30,9 +30,9 @@
   .welcome { grid-column:1/-1; grid-row:1/-1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; animation:in .8s both; }
   .welcome b { font-size:10vh; color:var(--gold); letter-spacing:.03em; }
   .welcome span { font-size:3.2vh; color:var(--dim); margin-top:2vh; }
-  #bg { position:fixed; inset:0; z-index:-1; background:url("background.jpg") center/cover no-repeat; }
+  #bg { position:fixed; inset:0; z-index:-1; background:linear-gradient(rgba(8,16,40,.62),rgba(8,16,40,.72)),url("background.jpg") center/cover no-repeat; }
   #sky { position:fixed; inset:0; z-index:-2; }
-  #castle { position:fixed; left:0; right:0; bottom:0; width:100%; height:46vh; z-index:-1; opacity:.55; }
+  #castle { display:none; position:fixed; left:0; right:0; bottom:0; width:100%; height:46vh; z-index:-1; opacity:.55; }
   .card { background:rgba(8,16,40,.72) !important; backdrop-filter:blur(2px); }
   @keyframes tw { 0%,100%{opacity:.2} 50%{opacity:1} }
   .st { animation:tw 3s infinite; }
